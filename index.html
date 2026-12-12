@@ -295,10 +295,11 @@ small{color:var(--mut)}
 <tr><th>手段</th><th>森林模式</th><th>hemu 现行</th><th>判定</th></tr>
 <tr><td>LOD 多级</td><td>2 级（真模型→整 quad impostor，无中间简化级）；切换约 5.6×包围球半径、near≤80 硬顶、15% 滞回</td><td>3 级 lod0&lt;160m / lod1 160–450m / 远锥&gt;450m，20m slack</td><td>hemu 级数占优；<b>淡入淡出三边全缺</b>（森林/单棵 bundle/hemu 皆硬切换+滞回）；单棵 LOD bundle 可做 1–6 级+impostor、按屏幕高度% 切换</td></tr>
 <tr><td>2D impostor</td><td>25 帧 hemi 整 quad 2 面/棵，overdraw 5.50×/俯视 8.81×，图集 56.25 MiB/18 模型无 mip，可投影</td><td>64 帧 strips 原型 16 面/棵、图集含 mip 10.67 MiB/树种；现行远锥 12 面</td><td>hemu 原型帧数/裁切占优（strips 填充约整 quad 1/4）；森林多一个现成 impostor 投影。Fortnite 144 视角与我方同路线堆帧数，Skyrim 双卡生态位已被远锥覆盖</td></tr>
-<tr><td>视锥剔除</td><td>adaptive 时整模型一批、全林包围盒基本不剔，near 靠 updateLOD 逐实例筛选；无 atlas 时空间格分批可剔</td><td>BatchedMesh 逐实例剔除 + 250m chunk/1km SUPER 批</td><td>hemu 粒度占优。上一轮 calls 地面 58/斜俯 38 差异是 near 可见批（20 vs 0），不是视锥剔除</td></tr>
+<tr><td>视锥剔除</td><td>adaptive 时整模型一批、全林包围盒基本不剔，near 靠 updateLOD 逐实例筛选；无 atlas 时空间格分批可剔</td><td>分层：远锥整 chunk(250m)/batch(1km) 包围球剔除；近树只加相机 450m 内 chunk 进 BatchedMesh、per-instance 剔除。加载全量（双份远锥常驻+碰撞 hash 全量），无流式卸载、无视锥方向选近树</td><td>hemu 粒度占优。上一轮 calls 地面 58/斜俯 38 差异是 near 可见批（20 vs 0），不是视锥剔除。hemu 侧据 child-test 克隆 2026-12-12 版 trees.js 复核</td></tr>
 <tr><td>遮挡剔除</td><td>无</td><td>无</td><td><b>两边真缺口</b>，靠深度测试只省填充不省顶点。估算 hemu 近景 lod0 200+lod1 800 棵约 50 万面，半数被山挡浪费约 25 万面/帧，被 450m 半径封顶</td></tr>
 <tr><td>雾+背景图</td><td>不自带（impostor 材质吃宿主雾）</td><td>天气雾 + DEM backdrop + 程序化云海已有（Cairn 投影只在 lab）</td><td>hemu 已有，森林帮不上</td></tr>
 </table>
+<p><b>hemu 两笔量化账</b>：①双份远锥实例缓冲每棵每份 80 B（矩阵 64+颜色 12+aSnow 4），35,703 棵双份合计 5.45 MiB、重复的那份 2.72 MiB 常驻（锥几何共享只传一份）。②近树 450m 圆形选取 vs 视锥扇形：密林顶满 mobile 预算 4,096 棵时，140° 扇形（横屏 FOV+转头/阴影余量）约 1,593 棵、<b>省约 61% 近树预算槽</b>（100° 纯 FOV 省 72%，理论值；现行 250m chunk 粒度、阴影相机并集、转头滞回都会打折，背后树目前靠 per-instance 剔除省绘制但仍占预算）。</p>
 <p><b>「19,034 棵 1,700 万→19 万面」账目对照</b>：1,700 万÷19,034≈893 面/棵，不是 detail=0.12 全真模型（均值 21,329 面/棵→约 4.06 亿；对照实测 1,000 棵无 renderer 2,133 万面），量级接近已 LOD 的混合状态。19 万也不是纯 impostor（全 impostor 只要 38,068 面；对照 10,000 棵斜俯实测 20,000 面），约等于全 impostor+约 26 棵 mobile 近树，或含地形/shadow 的总面数。同口径：山顶/斜俯 near=0 时 19,034 棵只要约 3.8 万树面；地面贵在 near 80 棵的 detail 档位（0.12 实测 111.8 万 → 0.028 实测 28.0 万）。差异来源排序：detail 档位（约 3 倍）&gt; near 棵数 &gt; 统计口径 &gt; near 物种构成。</p>
 <p><b>结论修正（有限度）</b>：detail=0.028 把森林地面近景面数降到与现行 hemu 同量级（28 万 vs 27 万），「整套渲染只作参考」修正为「<b>面数不再是否决项，内存与冷启动仍是</b>」——合计内存 90.29 MiB（贴图+图集 83.25 MiB 与 detail 无关）vs hemu 烘焙 GLB 0.27 MiB+图集 10.67 MiB，冷启动约 12 s 级 vs 预烘焙直接加载，且常绿洗白/雪带斑块/整 quad overdraw 等上一轮问题不变。低档位让它从「贵到不用谈」变成「可谈但仍不划算整套搬」；planForest 数据层 + 裸枝离线源的原结论不变。</p>
 <!-- FOREST-SECTION-END -->
