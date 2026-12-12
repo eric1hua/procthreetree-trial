@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProcThreeTree 吉克普林常见树试产对比</title>
+<style>
+:root{--bg:#0d1b26;--panel:#132635;--ink:#e8f0f5;--mut:#9db4c4;--acc:#e8862e;--blue:#1f6fa8;--line:#24435c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC",system-ui,sans-serif}
+header{padding:42px 6vw 10px}h1{font-size:30px;margin:0 0 6px}h2{font-size:22px;margin:38px 0 10px;border-left:4px solid var(--acc);padding-left:10px}
+h3{font-size:17px;margin:22px 0 6px}main{padding:0 6vw 60px;max-width:1280px;margin:auto}
+.sub{color:var(--mut)}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:14px 0}
+img.shot{width:100%;border-radius:10px;border:1px solid var(--line)}
+figcaption{color:var(--mut);font-size:14px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#0a141e;color:var(--mut);font-weight:600}
+.tag{padding:1px 7px;border-radius:99px;font-size:12px}.nat{background:#1d5c3a}.proxy{background:#7a4a12}
+.tabs button{background:#0a141e;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:6px 16px;margin:0 6px 10px 0;cursor:pointer;font-size:15px}
+.tabs button.on{background:var(--blue);border-color:var(--blue)}
+.verdict{border-left:4px solid var(--acc)}.bad{color:#ff9d7a}.good{color:#8fe3b0}
+input[type=range]{width:min(520px,90%)}code{background:#0a141e;padding:1px 6px;border-radius:5px}
+small{color:var(--mut)}
+</style></head><body>
+<header><h1>ProcThreeTree 吉克普林常见树试产对比</h1>
+<p class="sub">第二阶段实测 · 2026-12-12 · ProcThreeTree v2.0.1（MIT，SamG-Coder）隔离目录运行导出 · 六树种统一归一化高度 14 m 同机位渲染 · Cenji 资产只出截图与数据，不托管其 GLB</p></header>
+<main>
+
+<div class="card verdict"><h2 style="margin-top:0">一页结论</h2>
+<ul>
+<li><b>面数预算：直渲不成立，离线源部分成立。</b>主形态 Mobile 单棵 1,392–12,136 面（六种均值 5,764），近景 200 棵约 115 万面，现行 lod0 同量约 27 万面；35,703 棵整场 Mobile 直渲约 2.06 亿面。450m 外仍须远锥/impostor。</li>
+<li><b>阶段结论被实测修正一处</b>：常绿叶卡树走现有 Cenji 烘焙配方（meshoptimizer 简化到 ~1,400 面）<span class="bad">剪影崩坏</span>——叶卡是不连通卡片汤，简化后成稀疏碎片、树干裸露（见 fir-bake 图第 2 棵）。混合烘焙（bark 简化 + 整卡抽稀放大）1,339 面仍稀疏，3,437 面中档 + toon alpha 才接近可用。裸枝种（落叶松/白桦/山杨 winter）是实体枝几何，烘焙保真好。</li>
+<li><b>能进 hemu 管线</b>：①三棵落叶裸枝种 winter 形态作离线源烘焙（Mobile 本身已 1,392–3,300 面）；②常绿种作近景英雄树/林缘点缀的 toon alpha 版（Game/Mobile 档剥 PBR + 自绘 alpha + normal.y 雪带 shader）；③物种剪影与参数参考。</li>
+<li><b>只作 PeakTale 参考</b>：517 预设物种库、impostor depth-blend/relight 思路。其 impostor 不取代我方 64 帧原型。</li>
+<li><b>雪带判定</b>：其 snow 形态整树洗白（实拍灰蓝一片）；Natural + toon shader 按 normal.y 做雪带成立，但呈斑块状而非 Europa 枝层横带——叶卡绕枝螺旋撒布、无枝层语义。剥贴图后针叶镂空消失成实心折卡（叶 albedo 60.6% 像素低于 alphaTest 阈值），须自绘 toon alpha。</li>
+</ul></div>
+
+<h2>六树种主形态实测（常绿 snow / 落叶 winter，Mobile 与 Game）</h2>
+<p class="sub">官方计数与本机实测逐一吻合（Natural/snow 全量、Game、Mobile 三档全部对上 library-stats.json）。每树 2 材质（bark/leaf）、6 张 512² 贴图。生成耗时为本机 Node createTree 全量（含贴图生成）。</p>
+<table><tr><th>本地种</th><th>预设</th><th>原生高/冠宽</th><th>全量面</th><th>Game 面</th><th>Mobile 面</th><th>Mobile GLB</th><th>生成</th></tr>
+<tr><td><b>西伯利亚云杉</b><br><i>Picea obovata</i><br>阴坡暗针叶林主体，雪道边常绿墙</td>
+<td>Norway Spruce<br><span class="tag proxy">代理</span> snow</td>
+<td>23.6 m<br>冠宽 13.4 m</td>
+<td>154,376</td>
+<td>27,842<br><small>39,756 顶点</small></td>
+<td><b>7,408</b><br><small>12,056 顶点</small></td>
+<td>3,950 KB<br><small>贴图 3,342 KB / 6 张</small></td>
+<td>968 ms</td></tr>
+<tr><td><b>西伯利亚冷杉</b><br><i>Abies sibirica</i><br>优势建群种，塔形尖顶</td>
+<td>Siberian Fir<br><span class="tag nat">原种</span> snow</td>
+<td>24.3 m<br>冠宽 11.0 m</td>
+<td>178,984</td>
+<td>32,206<br><small>46,923 顶点</small></td>
+<td><b>8,736</b><br><small>14,460 顶点</small></td>
+<td>3,589 KB<br><small>贴图 2,862 KB / 6 张</small></td>
+<td>906 ms</td></tr>
+<tr><td><b>西伯利亚落叶松</b><br><i>Larix sibirica</i><br>高海拔优势种，冬季落叶裸枝骨架</td>
+<td>European Larch<br><span class="tag proxy">代理</span> winter</td>
+<td>20.4 m<br>冠宽 9.4 m</td>
+<td>90,500</td>
+<td>17,198<br><small>18,279 顶点</small></td>
+<td><b>3,300</b><br><small>3,784 顶点</small></td>
+<td>3,576 KB<br><small>贴图 3,371 KB / 6 张</small></td>
+<td>870 ms</td></tr>
+<tr><td><b>西伯利亚红松</b><br><i>Pinus sibirica</i><br>五针松，冠浓密，近林线</td>
+<td>Swiss Stone Pine<br><span class="tag proxy">代理</span> snow</td>
+<td>17.9 m<br>冠宽 9.2 m</td>
+<td>228,512</td>
+<td>40,520<br><small>67,037 顶点</small></td>
+<td><b>12,136</b><br><small>22,128 顶点</small></td>
+<td>4,448 KB<br><small>贴图 3,351 KB / 6 张</small></td>
+<td>1076 ms</td></tr>
+<tr><td><b>疣枝桦/白桦</b><br><i>Betula pendula</i><br>林缘河谷、禾木村标志白干</td>
+<td>Silver Birch<br><span class="tag nat">原种</span> winter</td>
+<td>14.2 m<br>冠宽 7.0 m</td>
+<td>42,752</td>
+<td>8,306<br><small>8,787 顶点</small></td>
+<td><b>1,392</b><br><small>1,488 顶点</small></td>
+<td>3,104 KB<br><small>贴图 3,021 KB / 6 张</small></td>
+<td>612 ms</td></tr>
+<tr><td><b>欧洲山杨</b><br><i>Populus tremula</i><br>伴生阔叶，冬季裸枝</td>
+<td>European Aspen<br><span class="tag nat">原种</span> winter</td>
+<td>19.3 m<br>冠宽 11.1 m</td>
+<td>49,824</td>
+<td>9,866<br><small>10,621 顶点</small></td>
+<td><b>1,614</b><br><small>1,764 顶点</small></td>
+<td>3,096 KB<br><small>贴图 2,998 KB / 6 张</small></td>
+<td>565 ms</td></tr>
+</table>
+<figure><img class="shot" src="img/lineup-pbr.png" alt="六树种 PBR 主形态">
+<figcaption>左→右：西伯利亚云杉（Norway 代理）snow · 西伯利亚冷杉（原种）snow · 西伯利亚落叶松（European 代理）winter 裸枝 · 西伯利亚红松（Swiss Stone 代理）snow · 白桦（原种）winter · 欧洲山杨（原种）winter。Mobile 档，统一高 14 m。常绿三棵 snow 形态整树灰蓝洗白；裸枝三棵形态对症。</figcaption></figure>
+<figure><img class="shot" src="img/lineup-toon.png" alt="六树种 toon 重上色">
+<figcaption>同六棵 Game 档剥 PBR、顶点色重上色（hemu 色板 + normal.y 雪）。常绿恢复绿+雪斑；白桦全白干在雪地上对比弱，须压暗枝条。</figcaption></figure>
+
+<h2>面数预算计算器</h2>
+<div class="card">
+<label>近景可见棵数：<b id="nVal">200</b></label><br>
+<input type="range" id="nTree" min="20" max="2000" step="20" value="200">
+<table><tr><th>方案</th><th>单棵面（均值）</th><th>总面数</th></tr>
+<tr><td>现行 Cenji 烘焙 lod0</td><td>1,343</td><td id="tCur"></td></tr>
+<tr><td>试产 Mobile 主形态直渲</td><td>5,764</td><td id="tMob"></td></tr>
+<tr><td>试产 Game 主形态直渲</td><td>22,656</td><td id="tGame"></td></tr>
+<tr><td>混合烘焙 lod0（常绿）/ 裸枝烘焙</td><td>~1,380</td><td id="tBake"></td></tr></table>
+<p class="sub">整场 35,703 棵：Mobile 直渲约 2.06 亿面；全 lod1（300 面）约 1,071 万面；全远锥（12 面）约 42.8 万面——分档仍是必需。</p>
+</div>
+
+<h2>toon 重上色与雪带（西伯利亚冷杉）</h2>
+<figure><img class="shot" src="img/fir-toon.png" alt="冷杉 toon 四联">
+<figcaption>左→右：① PBR snow（整树洗白）② 剥贴图实心折卡（剪影干净但无针叶镂空）③ 自绘 toon alpha + normal.y 雪带 shader（绿针叶+上表面雪斑，雪带成立但斑块状）④ meshopt 烘焙 lod0 1,377 面（剪影崩坏）。Game 档 32,206 面，统一高 14 m。</figcaption></figure>
+<figure><img class="shot" src="img/fir-close.png" alt="冷杉近景">
+<figcaption>近景：左 PBR snow 灰蓝洗白，右 toon alpha + 雪带。叶法线实测（Natural 全量）：ny 均值 0.569、ny&gt;0 占 93.2%、ny&gt;0.5 占 66.2%——法线强上偏，雪带 shader 有据；snow 形态 droop 后 ny 均值降到 0.420。</figcaption></figure>
+
+<h2>烘焙简化保真度（管线成立与否的关键证据）</h2>
+<figure><img class="shot" src="img/fir-bake.png" alt="冷杉烘焙六联">
+<figcaption>左→右：① toon 源 Game 32,206 面 ② meshopt 全量→lod0 1,377 面（崩坏）③ 混合 lod0 1,339 面实心卡（稀疏）④ 混合 lod0 + toon alpha ⑤ 混合中档 3,437 面 + toon alpha（接近可用）⑥ 混合 lod1 295 面（只剩骨架+大卡）。</figcaption></figure>
+<table><tr><th>树种（全量源）</th><th>源面数</th><th>meshopt lod0</th><th>meshopt lod1</th></tr><tr><td>siberian-fir</td><td>178,984</td><td>1,377 (plain)</td><td>260 (plain)</td></tr>
+<tr><td>norway-spruce</td><td>154,376</td><td>1,345 (plain)</td><td>279 (plain)</td></tr>
+<tr><td>european-larch</td><td>90,500</td><td>1,351 (plain)</td><td>290 (plain)</td></tr>
+<tr><td>silver-birch</td><td>42,752</td><td>1,374 (plain)</td><td>276 (plain)</td></tr>
+<tr><td>swiss-stone-pine</td><td>228,512</td><td>1,385 (plain)</td><td>274 (plain)</td></tr>
+<tr><td>european-aspen</td><td>49,824</td><td>1,357 (plain)</td><td>257 (plain)</td></tr>
+</table>
+<table><tr><th>常绿混合烘焙</th><th>lod0</th><th>中档</th><th>lod1</th><th>叶卡抽稀</th></tr><tr><td>siberian-fir</td><td>1,339</td><td>3,437</td><td>295</td><td>238/20,210 卡 ×2.6</td></tr>
+<tr><td>norway-spruce</td><td>1,385</td><td>3,452</td><td>295</td><td>238/16,258 卡 ×2.6</td></tr>
+<tr><td>swiss-stone-pine</td><td>1,383</td><td>3,457</td><td>298</td><td>238/38,024 卡 ×2.6</td></tr>
+</table>
+<figure><img class="shot" src="img/lineup-baked.png" alt="六树种 meshopt lod0">
+<figcaption>六种 meshopt lod0 并排：常绿三棵崩坏成碎片；落叶松/白桦/山杨裸枝骨架保真（白桦全白须压暗）。它自家 LOD 链也有 bark 地板（冷杉 factor→0 时 bark 仍 3,098 面），到不了 1,400。</figcaption></figure>
+
+<h2>落叶裸枝种</h2>
+<figure><img class="shot" src="img/larch-winter.png" alt="落叶松 winter">
+<figcaption>落叶松左→右：winter PBR · winter + 枝条上表面积雪 shader（winter/snow 互斥，shader 补，雪只落在朝上枝面）· 烘焙 lod0 1,351 面 · snow 形态（带叶，冬季雪场不对季，勿用）。</figcaption></figure>
+<figure><img class="shot" src="img/birch-winter.png" alt="白桦 winter">
+<figcaption>白桦左→右：winter PBR（白干+细枝）· 剥贴图+积雪 shader · 烘焙 lod0 1,374 面。Mobile winter 仅 1,392 面，本身已接近 lod0 预算。</figcaption></figure>
+
+<h2>五机位同框对比</h2>
+<p class="sub">左：试产冷杉 toon 源（Game 32,206 面）· 中：Cenji spruce-a lod0（1,342 面，现行）· 右：spruce-lab v2 classic lod0（1,032 面，<b>TreeLab/Europa 定版不在本机，此为前身替代，透射率 24.1%/41.7% 未复核</b>）。同背景同光照同色调映射，统一高 14 m。</p>
+<div class="tabs" id="viewTabs">
+<button data-v="ground" class="on">地面近景</button><button data-v="edge">林缘中景</button><button data-v="far">450m+ 远景</button><button data-v="aerial">高空斜俯</button><button data-v="top">正上方俯视</button>
+</div>
+<figure><img class="shot" id="viewImg" src="img/view-ground.png" alt="五机位对比">
+<figcaption id="viewCap">地面近景：试产冷杉冠最密实；Cenji lod0 枝层稀疏露干；v2 枝盘分层最干净（雪盖锥构造）。</figcaption></figure>
+
+<h2>覆盖率 / 透射率实测</h2>
+<p class="sub">方法：单树透明底掩膜渲染（800×800，统一高 14 m），覆盖率 = 不透明像素 / 剪影包围盒面积，透射率 = 1 − 覆盖率；远档为 450 m 等效距离。同一方法测各方。</p>
+<table><tr><th>样本</th><th>近覆盖率</th><th>近透射率</th><th>450m 覆盖率</th><th>450m 像素</th></tr><tr><td>白桦烘焙 lod0 1,374 面</td><td>11.0%</td><td>89.0%</td><td>11.5%</td><td>44</td></tr>
+<tr><td>白桦 winter Mobile 1,392 面</td><td>9.5%</td><td>90.5%</td><td>10.1%</td><td>40</td></tr>
+<tr><td>Cenji spruce-a lod0 1,342 面（现行）</td><td>25.1%</td><td>74.9%</td><td>30.7%</td><td>157</td></tr>
+<tr><td>Cenji spruce-a lod1 290 面</td><td>16.9%</td><td>83.1%</td><td>20.6%</td><td>112</td></tr>
+<tr><td>冷杉混合 lod0 + alpha</td><td>27.4%</td><td>72.6%</td><td>39.1%</td><td>173</td></tr>
+<tr><td>冷杉混合 lod0 1,339 面</td><td>32.1%</td><td>67.9%</td><td>39.1%</td><td>173</td></tr>
+<tr><td>冷杉混合中档 3,437 面 + alpha</td><td>39.8%</td><td>60.2%</td><td>46.3%</td><td>214</td></tr>
+<tr><td>冷杉 meshopt lod0 1,377 面</td><td>23.0%</td><td>77.0%</td><td>27.7%</td><td>119</td></tr>
+<tr><td>冷杉 PBR alpha（Game 32,206 面）</td><td>45.4%</td><td>54.6%</td><td>22.3%</td><td>100</td></tr>
+<tr><td>冷杉实心折卡（剥贴图）</td><td>46.7%</td><td>53.3%</td><td>46.0%</td><td>243</td></tr>
+<tr><td>冷杉 toon alpha</td><td>45.0%</td><td>55.0%</td><td>46.0%</td><td>243</td></tr>
+<tr><td>落叶松烘焙 lod0 1,351 面</td><td>14.3%</td><td>85.7%</td><td>18.8%</td><td>60</td></tr>
+<tr><td>落叶松 winter Mobile 3,300 面</td><td>13.6%</td><td>86.4%</td><td>17.8%</td><td>57</td></tr>
+<tr><td>spruce-lab v2 lod0 1,032 面</td><td>35.6%</td><td>64.4%</td><td>35.6%</td><td>200</td></tr>
+<tr><td>spruce-lab v2 lod1 298 面</td><td>31.9%</td><td>68.1%</td><td>33.1%</td><td>164</td></tr>
+</table>
+<p>远距 alpha 变细：PBR alpha 覆盖率 45.4% → 22.3%（mip 侵蚀最重）；自绘 toon alpha 45.0% → 46.0%（mip 平均后仍过阈值，不变细甚至填实）；实心几何各档远距覆盖率不降反升（小尺寸像素化）。Cenji lod0 透射率 74.9%、lod1 83.1%——现行远树变稀的主因在此。试产冷杉实心透射率 53.3%，冠比 Cenji 实得多。</p>
+
+<h2>impostor 实烘 A/B</h2>
+<p>西伯利亚冷杉 snow 实烘（headless Chrome SwiftShader）：Balanced（hemi 5×5@192 SS2）与 Mobile（nearest 3×3@96 SS1）均成功。coverage 像素级实测（&gt;0.39 占比）：</p>
+<table><tr><th>项</th><th>Balanced</th><th>Mobile</th><th>我方 64 帧原型</th></tr>
+<tr><td>图集实际字节</td><td>7,372,800 B（7.031 MiB）无 mip</td><td>663,552 B（0.633 MiB）无 mip</td><td>8.00 MiB 双图 / 含 mip 10.67 MiB</td></tr>
+<tr><td>帧数 / 每棵面</td><td>25 帧 / 2 面整 quad</td><td>9 帧 / 2 面整 quad</td><td>64 帧 / 16 面 strips</td></tr>
+<tr><td>整 quad 平均覆盖（overdraw）</td><td><b>18.2%（5.50×）</b></td><td>16.7%（5.99×）</td><td>strips 估算填充约 quad 的 25%</td></tr>
+<tr><td>正极点俯视帧覆盖</td><td>11.4%（8.81×）</td><td>10.4%（9.66×）</td><td>半八面体含正上方帧</td></tr>
+<tr><td>8 带 strips 面积估算</td><td>25.1%（quad/strips 3.99×，极点 5.47×）</td><td>24.3%（4.12×）</td><td>—</td></tr>
+<tr><td>烘焙耗时（软渲染）</td><td>约 0.1–0.8 s</td><td>约 0.1–0.9 s</td><td>运行时烘焙</td></tr></table>
+<p>实拍弱点：Balanced 在 40°–70° 仰角帧混合融化/倾斜、整体比 mesh 更白更蓬（切换 pop 主源是亮度阶跃）；Mobile 近景严重斑驳、450 m 远景满树深色斑点（SS1 二值 coverage + 无 mip）；Balanced 450 m 静态画面连贯干净。真 GPU 帧时间未测（只有 SwiftShader）。</p>
+<figure><img class="shot" src="img/atlas-balanced.png" alt="Balanced 图集">
+<figcaption>Balanced 图集拼图：左重构 albedo、右 coverage。边缘一圈是地平线帧，中心是正极点俯视帧。</figcaption></figure>
+<figure><img class="shot" src="img/elev-sweep.png" alt="仰角扫描">
+<figcaption>仰角扫描（上 mesh 下 impostor，90/70/54.7/40/25/6°）：70°/54.7° 倾斜融化，25° 起恢复——飞行俯视过渡是其最弱区。</figcaption></figure>
+<figure><img class="shot" src="img/side-ground.png" alt="mesh 与 impostor 并排">
+<figcaption>左全量 mesh、右 Balanced impostor 同机位：impostor 更白更蓬，切换 pop 以亮度阶跃为主。</figcaption></figure>
+<figure><img class="shot" src="img/far-forest.png" alt="450m impostor 林">
+<figcaption>126 棵 Balanced impostor 实例化 450 m：静态连贯干净。</figcaption></figure>
+<figure><img class="shot" src="img/far-forest-mobile-crop3x.png" alt="Mobile 450m 放大">
+<figcaption>Mobile 档 450 m 放大：满树深色斑点（SS1 二值 coverage + 无 mipmap），远景不可用。</figcaption></figure>
+
+
+<h2>全部形态导出表</h2>
+<table><tr><th>预设</th><th>形态</th><th>全量面</th><th>Game</th><th>Mobile</th><th>高 m</th><th>叶 ny 均值</th><th>ny&gt;0.5</th></tr>
+<tr><td>Norway Spruce</td><td>snow</td><td>154,376</td><td>27,842</td><td>7,408</td><td>23.61</td><td>0.046</td><td>0.131</td></tr>
+<tr><td>Norway Spruce</td><td>natural</td><td>154,376</td><td>27,842</td><td>7,408</td><td>23.64</td><td>0.192</td><td>0.243</td></tr>
+<tr><td>Siberian Fir</td><td>snow</td><td>178,984</td><td>32,206</td><td>8,736</td><td>24.29</td><td>0.42</td><td>0.495</td></tr>
+<tr><td>Siberian Fir</td><td>natural</td><td>178,984</td><td>32,206</td><td>8,736</td><td>24.29</td><td>0.569</td><td>0.662</td></tr>
+<tr><td>European Larch</td><td>winter</td><td>90,500</td><td>17,198</td><td>3,300</td><td>20.37</td><td>—（无叶）</td><td>—</td></tr>
+<tr><td>European Larch</td><td>snow</td><td>200,616</td><td>35,240</td><td>10,306</td><td>20.51</td><td>0.177</td><td>0.223</td></tr>
+<tr><td>European Larch</td><td>natural</td><td>200,616</td><td>35,240</td><td>10,306</td><td>20.50</td><td>0.293</td><td>0.323</td></tr>
+<tr><td>Swiss Stone Pine</td><td>snow</td><td>228,512</td><td>40,520</td><td>12,136</td><td>17.87</td><td>0.47</td><td>0.532</td></tr>
+<tr><td>Swiss Stone Pine</td><td>natural</td><td>228,512</td><td>40,520</td><td>12,136</td><td>18.04</td><td>0.604</td><td>0.696</td></tr>
+<tr><td>Silver Birch</td><td>winter</td><td>42,752</td><td>8,306</td><td>1,392</td><td>14.18</td><td>—（无叶）</td><td>—</td></tr>
+<tr><td>Silver Birch</td><td>snow</td><td>83,064</td><td>14,912</td><td>3,958</td><td>14.34</td><td>0.077</td><td>0.211</td></tr>
+<tr><td>Silver Birch</td><td>natural</td><td>83,064</td><td>14,912</td><td>3,958</td><td>14.42</td><td>0.223</td><td>0.321</td></tr>
+<tr><td>European Aspen</td><td>winter</td><td>49,824</td><td>9,866</td><td>1,614</td><td>19.34</td><td>—（无叶）</td><td>—</td></tr>
+<tr><td>European Aspen</td><td>snow</td><td>122,616</td><td>21,792</td><td>6,246</td><td>19.37</td><td>0.424</td><td>0.53</td></tr>
+<tr><td>European Aspen</td><td>natural</td><td>122,616</td><td>21,792</td><td>6,246</td><td>19.60</td><td>0.531</td><td>0.631</td></tr>
+</table>
+<p class="sub">snow 与 Natural 面数完全一致（实测证实代码推导）；winter 裸枝面数显著更低。试产 GLB 由 ProcThreeTree v2.0.1（MIT）生成，几何出处 SamG-Coder/ProcThreeTree；本页只放截图与数据，未公开托管 Cenji GLB。</p>
+</main>
+<script>
+const caps = {
+ ground:'地面近景：试产冷杉冠最密实；Cenji lod0 枝层稀疏露干；v2 枝盘分层最干净（雪盖锥构造）。',
+ edge:'林缘中景（每组 14 棵簇）：试产组冠层最厚；Cenji 组透光多；v2 组轮廓最整齐。',
+ far:'450m 远景（每组 42 棵）：试产组剪影最实、alpha 变细最轻；Cenji 组明显变稀；v2 组三角轮廓清晰。',
+ aerial:'高空斜俯 42°：试产冠顶雪斑密；Cenji 星形枝层；v2 雪盖环带。',
+ top:'正上方俯视（Jetson ONE 悬停视角）：试产冠盘最满；Cenji 星芒状；v2 环形枝盘带空隙。'
+};
+document.querySelectorAll('#viewTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#viewTabs button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById('viewImg').src = 'img/view-' + b.dataset.v + '.png';
+  document.getElementById('viewCap').textContent = caps[b.dataset.v];
+});
+const fmt = n => n.toLocaleString('en-US');
+function budget() {
+  const n = +document.getElementById('nTree').value;
+  document.getElementById('nVal').textContent = n;
+  document.getElementById('tCur').textContent = fmt(n * 1343);
+  document.getElementById('tMob').textContent = fmt(n * 5764);
+  document.getElementById('tGame').textContent = fmt(n * 22656);
+  document.getElementById('tBake').textContent = fmt(n * 1380);
+}
+document.getElementById('nTree').oninput = budget; budget();
+</script></body></html>
