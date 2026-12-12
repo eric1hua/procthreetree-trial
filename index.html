@@ -32,6 +32,7 @@ small{color:var(--mut)}
 <li><b>只作 PeakTale 参考</b>：517 预设物种库、impostor depth-blend/relight 思路。其 impostor 不取代我方 64 帧原型。</li>
 <li><b>雪带判定</b>：其 snow 形态整树洗白（实拍灰蓝一片）；Natural + toon shader 按 normal.y 做雪带成立，但呈斑块状而非 Europa 枝层横带——叶卡绕枝螺旋撒布、无枝层语义。剥贴图后针叶镂空消失成实心折卡（叶 albedo 60.6% 像素低于 alphaTest 阈值），须自绘 toon alpha。</li>
 <li><b>森林模式补测</b>（2026-12-12）：好看与贵同时成立；能进 hemu 的是 planForest 布局数据层，整套森林渲染只作 PeakTale 参考。详见 <a href="#forest" style="color:#8fe3b0">森林模式一节</a>。</li>
+<li><b>森林低档位补测</b>（2026-12-12 追加）：上一轮用的 detail=0.12 就是 game 档首级，mobile 档没用；降到 detail=0.028（mobile 首级）地面近景树面 111.8 万→28.0 万（−75%），与现行 hemu 近景同量级，但贴图+图集 83.25 MiB 与冷启动不随 detail 降。详见 <a href="#forest-detail" style="color:#8fe3b0">低档位一节</a>。</li>
 </ul></div>
 
 <h2>六树种主形态实测（常绿 snow / 落叶 winter，Mobile 与 Game）</h2>
@@ -267,7 +268,39 @@ small{color:var(--mut)}
 <tr><td>冷启动</td><td>混合冬季模型+图集约 14 s（估算，natural 实测 22.8 s）</td><td>预烘焙资产直接加载（本轮未测）</td></tr>
 <tr><td>overdraw</td><td>整 quad 覆盖 18.2%、俯视 11.4%（上一轮实烘）</td><td>strips 裁切，quad/strips 面积比 3.99×（上一轮估算）</td></tr>
 </table>
-<p class="sub">未测：真 GPU 帧率/填充成本/时域闪烁（SwiftShader 静态图证明不了）；35,703 棵渲染实跑；横移 pop 与裸枝切换；hemu lod1 中间档复刻；detail 非默认档。等用户看完再定后续，不自行接入游戏。</p>
+<p class="sub">未测：真 GPU 帧率/填充成本/时域闪烁（SwiftShader 静态图证明不了）；35,703 棵渲染实跑；横移 pop 与裸枝切换；hemu lod1 中间档复刻。等用户看完再定后续，不自行接入游戏。</p>
+
+<h3 id="forest-detail">低档位补测：lowpoly / game / mobile 档位我们用了吗（2026-12-12 追加）</h3>
+<p><b>直接回答：上一轮森林用的 detail=0.12 恰好就是 game 档首级，mobile/lowpoly 档没用。</b>档位映射查清如下：单棵 LOD profile 只有三档 <code>full[1,null] / game[0.12,0.012] / mobile[0.028,0.003]</code>（<code>src/lod.js:177</code>，方括号是首级/地板 factor）；<code>createForestModel</code> 默认 <code>detail=0.12</code>（<code>src/forest/model.js:8</code>）。<b>lowpoly 一词在 vendor 全仓不存在</b>（编辑器 UI 本体不在 vendor 里，无法证实其标签对应；推测指 detail 参数本身）。balanced 不是 LOD 档，是 impostor 预设（hemi 5×5@192 SS2）兼 recipe 默认值，同名不同物。森林 API 可直达 detail：<code>createForest(query,{renderer,detail:0.028})</code>，options 整包透传给 createForestModel（<code>src/forest/render.js:103-113</code>）；但<b>没有 profile 参数</b>，传 <code>{profile:'mobile'}</code> 会被静默忽略、照跑默认 0.12。</p>
+
+<h4>detail 四档扫测（六物种混合冬季、seed=734、count=1,000 地面机位，near 恒 80 棵上限）</h4>
+<table>
+<tr><th>detail</th><th>档位</th><th>单棵均值面（六种范围）</th><th>地面 colour 树面</th><th>总 calls</th><th>18 模型几何</th><th>合计内存*</th><th>视觉判定</th></tr>
+<tr><td>0.12</td><td>game 首级（上一轮基线）</td><td>6,410–31,036</td><td>1,118,070</td><td>58</td><td>21.42 MiB</td><td>108.36 MiB</td><td>基线</td></tr>
+<tr><td>0.05</td><td>—</td><td>4,806–20,073</td><td>769,732（−31%）</td><td>56</td><td>15.42 MiB</td><td>101.21 MiB</td><td>与 0.12 无可辨差，但只省三成</td></tr>
+<tr><td><b>0.028</b></td><td><b>mobile 首级（拐点）</b></td><td>1,128–9,409</td><td><b>279,840（−75%）</b></td><td>56</td><td>6.02 MiB</td><td>90.29 MiB</td><td>整片成立，损失凑近才看得出</td></tr>
+<tr><td>0.012</td><td>game 地板</td><td>892–5,922</td><td>199,404（−82%）</td><td>56</td><td>4.22 MiB</td><td>88.16 MiB</td><td>云杉/冷杉露干、叶卡成块，近景不值</td></tr>
+</table>
+<p class="sub">*合计含贴图 27.00 MiB + impostor 图集 56.25 MiB，两者与 detail 无关纹丝不动——降 detail 省面数与几何内存，省不掉内存大头与冷启动（18 模型生成 17.3/12.4/12.2/10.6 s，全量树先长再 LOD，首档含 JIT 预热，只作量级）。10,000 棵 × 0.028 实测：斜俯与 0.12 逐项相同（near 0、树面 20,000、calls 38，远树不变实证）；地面 near 73 棵树面 257,458（上一轮 941,954，−72.7%）。</p>
+<p><b>大降幅来自 lod.js 的 distant 断崖</b>：factor&lt;0.03 时整枝丢弃 level≥3 细枝（<code>src/lod.js:26-27</code>），冷杉单棵 bark 在 detail 0.03 时 9,144 面、0.028 时 2,586 面，跨线一步砍 72%——mobile 首级恰压在线下侧。剪影覆盖率（掩膜口径）到 0.028 不降反微升（冷杉 47.3%→50.0%，叶卡抽稀有面积补偿、卡片放大至 2.43 倍），但裸枝冠宽缩水（白桦 7.6→6.3 m）、细枝晕整层消失，覆盖率单指标会掩盖。bark 地板仍卡下限：detail 探到 0.003/0.001 冷杉 bark 卡在 2,126 面不再降，0.012 单棵冷杉 4,217、红松 5,922 面，仍为 hemu lod0 的 3–4.2 倍。</p>
+<figure><img class="shot" src="img/forest-detail-contact.jpg" alt="detail 四档地面机位拼图">
+<figcaption>detail 四档同机位拼图（左上 0.12 / 右上 0.05 / 左下 0.028 / 右下 0.012）：0.05 与基线无可辨差；0.028 裸枝细枝晕消失、主枝变直棍，但组团+阴影盖住大半；0.012 常绿碎卡加重。此机位前景是白桦组团，对低档偏宽容。</figcaption></figure>
+<figure><img class="shot" src="img/forest-detail-d0028-ground.jpg" alt="detail 0.028 地面机位">
+<figcaption>detail=0.028（mobile 首级）地面滑行机位全图：near 80 棵树面 279,840，已与现行 hemu 近景 200 棵 lod0 约 27 万面同量级。</figcaption></figure>
+<figure><img class="shot" src="img/forest-detail-single-contact.jpg" alt="六物种单棵 detail 四档拼图">
+<figcaption>六物种单棵四档（列=detail 0.12/0.05/0.028/0.012）：单棵近看 0.028 损失一眼可辨——常绿叶卡变大成蕨叶平卡、间隙露深色内层；0.012 冷杉下三分之一露干。裸枝种 0.028 起冠变窄、细枝消失。</figcaption></figure>
+
+<h4>通用手段逐项对照（LOD / impostor / 剔除 / 雾+背景）</h4>
+<table>
+<tr><th>手段</th><th>森林模式</th><th>hemu 现行</th><th>判定</th></tr>
+<tr><td>LOD 多级</td><td>2 级（真模型→整 quad impostor，无中间简化级）；切换约 5.6×包围球半径、near≤80 硬顶、15% 滞回</td><td>3 级 lod0&lt;160m / lod1 160–450m / 远锥&gt;450m，20m slack</td><td>hemu 级数占优；<b>淡入淡出三边全缺</b>（森林/单棵 bundle/hemu 皆硬切换+滞回）；单棵 LOD bundle 可做 1–6 级+impostor、按屏幕高度% 切换</td></tr>
+<tr><td>2D impostor</td><td>25 帧 hemi 整 quad 2 面/棵，overdraw 5.50×/俯视 8.81×，图集 56.25 MiB/18 模型无 mip，可投影</td><td>64 帧 strips 原型 16 面/棵、图集含 mip 10.67 MiB/树种；现行远锥 12 面</td><td>hemu 原型帧数/裁切占优（strips 填充约整 quad 1/4）；森林多一个现成 impostor 投影。Fortnite 144 视角与我方同路线堆帧数，Skyrim 双卡生态位已被远锥覆盖</td></tr>
+<tr><td>视锥剔除</td><td>adaptive 时整模型一批、全林包围盒基本不剔，near 靠 updateLOD 逐实例筛选；无 atlas 时空间格分批可剔</td><td>BatchedMesh 逐实例剔除 + 250m chunk/1km SUPER 批</td><td>hemu 粒度占优。上一轮 calls 地面 58/斜俯 38 差异是 near 可见批（20 vs 0），不是视锥剔除</td></tr>
+<tr><td>遮挡剔除</td><td>无</td><td>无</td><td><b>两边真缺口</b>，靠深度测试只省填充不省顶点。估算 hemu 近景 lod0 200+lod1 800 棵约 50 万面，半数被山挡浪费约 25 万面/帧，被 450m 半径封顶</td></tr>
+<tr><td>雾+背景图</td><td>不自带（impostor 材质吃宿主雾）</td><td>天气雾 + DEM backdrop + 程序化云海已有（Cairn 投影只在 lab）</td><td>hemu 已有，森林帮不上</td></tr>
+</table>
+<p><b>「19,034 棵 1,700 万→19 万面」账目对照</b>：1,700 万÷19,034≈893 面/棵，不是 detail=0.12 全真模型（均值 21,329 面/棵→约 4.06 亿；对照实测 1,000 棵无 renderer 2,133 万面），量级接近已 LOD 的混合状态。19 万也不是纯 impostor（全 impostor 只要 38,068 面；对照 10,000 棵斜俯实测 20,000 面），约等于全 impostor+约 26 棵 mobile 近树，或含地形/shadow 的总面数。同口径：山顶/斜俯 near=0 时 19,034 棵只要约 3.8 万树面；地面贵在 near 80 棵的 detail 档位（0.12 实测 111.8 万 → 0.028 实测 28.0 万）。差异来源排序：detail 档位（约 3 倍）&gt; near 棵数 &gt; 统计口径 &gt; near 物种构成。</p>
+<p><b>结论修正（有限度）</b>：detail=0.028 把森林地面近景面数降到与现行 hemu 同量级（28 万 vs 27 万），「整套渲染只作参考」修正为「<b>面数不再是否决项，内存与冷启动仍是</b>」——合计内存 90.29 MiB（贴图+图集 83.25 MiB 与 detail 无关）vs hemu 烘焙 GLB 0.27 MiB+图集 10.67 MiB，冷启动约 12 s 级 vs 预烘焙直接加载，且常绿洗白/雪带斑块/整 quad overdraw 等上一轮问题不变。低档位让它从「贵到不用谈」变成「可谈但仍不划算整套搬」；planForest 数据层 + 裸枝离线源的原结论不变。</p>
 <!-- FOREST-SECTION-END -->
 
 <h2>全部形态导出表</h2>
