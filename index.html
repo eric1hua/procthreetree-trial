@@ -31,6 +31,7 @@ small{color:var(--mut)}
 <li><b>能进 hemu 管线</b>：①三棵落叶裸枝种 winter 形态作离线源烘焙（Mobile 本身已 1,392–3,300 面）；②常绿种作近景英雄树/林缘点缀的 toon alpha 版（Game/Mobile 档剥 PBR + 自绘 alpha + normal.y 雪带 shader）；③物种剪影与参数参考。</li>
 <li><b>只作 PeakTale 参考</b>：517 预设物种库、impostor depth-blend/relight 思路。其 impostor 不取代我方 64 帧原型。</li>
 <li><b>雪带判定</b>：其 snow 形态整树洗白（实拍灰蓝一片）；Natural + toon shader 按 normal.y 做雪带成立，但呈斑块状而非 Europa 枝层横带——叶卡绕枝螺旋撒布、无枝层语义。剥贴图后针叶镂空消失成实心折卡（叶 albedo 60.6% 像素低于 alphaTest 阈值），须自绘 toon alpha。</li>
+<li><b>森林模式补测</b>（2026-12-12）：好看与贵同时成立；能进 hemu 的是 planForest 布局数据层，整套森林渲染只作 PeakTale 参考。详见 <a href="#forest" style="color:#8fe3b0">森林模式一节</a>。</li>
 </ul></div>
 
 <h2>六树种主形态实测（常绿 snow / 落叶 winter，Mobile 与 Game）</h2>
@@ -180,6 +181,94 @@ small{color:var(--mut)}
 <figure><img class="shot" src="img/far-forest-mobile-crop3x.png" alt="Mobile 450m 放大">
 <figcaption>Mobile 档 450 m 放大：满树深色斑点（SS1 二值 coverage + 无 mipmap），远景不可用。</figcaption></figure>
 
+
+<!-- FOREST-SECTION-START -->
+<h2 id="forest">森林模式补测（forest mode，2026-12-12 补测）</h2>
+<p class="sub">口径：六物种池（云杉←Norway Spruce 代理、冷杉←Siberian Fir 原种、落叶松←European Larch 代理、红松←Swiss Stone Pine 代理、白桦←Silver Birch 原种、山杨←European Aspen 原种），seed=734、每种 3 变体共 18 模型、其余默认（spacing 1 / grouping 0.8 / variation 0.7 / relief 0.42 / trail 开）。渲染 1280×720、阴影 2048、NoToneMapping、SwiftShader 软件渲染（帧率不作结论）；斜俯/俯视图为中心裁切展示。数字均为实测，外推值单独标注。</p>
+
+<div class="card verdict"><h3 style="margin-top:0">森林模式结论</h3>
+<ul>
+<li><b>好看是真的，贵也是真的，两件事同时成立。</b>成片好看来自物种组团（grouping）、个体缩放/色调变化（variation）、impostor 投影的斑驳树影和密度层次；代价是地面机位近 80 棵真模型 112 万面（现行近景 200 棵 lod0 约 27 万面的 4 倍）、冷启动约 14 秒、图集 56.25 MiB。</li>
+<li><b>能进 hemu 的是 planForest 布局数据层，不是它的渲染。</b>plan 是纯数据：同种子逐实例确定、y 可整体覆写贴 DEM（全量校验误差 1.9e-6 m）、外部掩膜+雪道走廊过滤后组装正常、物种比例/海拔分带可后处理精确达成（1.02 ms）。但 API 无权重参数、物种近均分（35,703 棵时 16.1%–17.0%），吉克普林式配比必须自己后处理。</li>
+<li><b>形态是硬限制</b>：variant 全林单一值——winter 让云杉/冷杉/红松也全秃（leaf=0 实证），snow 让白桦/山杨/落叶松冬季带满叶。吉克普林混合冬季（常绿 snow + 落叶 winter）API 一步给不出，改 plan.models[].habit 后自备组装实证可行。</li>
+<li><b>高空极便宜、地面极贵</b>：350m 斜俯/500m 俯视全 impostor，1,000 棵树面 2,000、总 calls 38，10,000 棵树面 20,000、calls 不变；地面 near 上限 80 棵用满，树面 1,118,070。35,703 棵 plan/组装 Node 实跑通（plan 约 0.3–1.1 s、峰值 RSS 499 MB），无 renderer 直渲 7.61 亿面/6,362 calls 不成立。</li>
+<li><b>只作 PeakTale 参考</b>：整套森林渲染（detail=0.12 模型 6,410–31,076 面/棵、整 quad impostor overdraw 5.50×/俯视 8.81×、图集 56.25 MiB 无 mip）不取代现行 Cenji 两档+远锥/64 帧 strips 原型；meshlet 导出只是原料直出，进管线仍须烘焙/剥图/toon 化。</li>
+</ul></div>
+
+<h3>三形态地面机位（count=1,000，同位置仅 habit 不同）</h3>
+<figure><img class="shot" src="img/forest-natural-ground.jpg" alt="natural 森林地面机位">
+<figcaption>natural 全绿：网站观感的来源——组团、色调变化、斑驳树影都成立，但白桦/山杨满绿冠落在雪地上，季节错位。</figcaption></figure>
+<figure><img class="shot" src="img/forest-snow-ground.jpg" alt="snow 森林地面机位">
+<figcaption>snow 全形态：全树洗白但落叶种仍带叶（灰白叶+残绿斑），像雾凇/挂雪的秋天，不对季。</figcaption></figure>
+<figure><img class="shot" src="img/forest-mixed-ground.jpg" alt="混合冬季森林地面机位">
+<figcaption>混合冬季（常绿 snow + 落叶 winter，后处理 plan）：最接近吉克普林冬季，落叶裸枝正确；但常绿整树灰蓝洗白、无深绿底色，雪是「整树褪色」不是「枝上雪」；机位落在白桦组团内，前景被单一物种占满——默认六物种均分+grouping 0.8 的直接后果。</figcaption></figure>
+
+<h3>三档棵数实测</h3>
+<table>
+<tr><th>count</th><th>plan 耗时</th><th>半径/占地（spacing=1，297 棵/ha）</th><th>18 模型生成</th><th>assemble</th><th>无 renderer 直渲</th><th>impostor 路（renderer）</th></tr>
+<tr><td>1,000</td><td>约 10–20 ms</td><td>103.5 m / 0.034 km²</td><td colspan="2">浏览器全冷 natural 22.8 s（plan 87 ms + 模型/图集 22.6 s + assemble 8 ms）；混合冬季全冷估算约 14 s</td><td>2,133 万面 / 272 calls</td><td>地面 near 80 棵、树面 1,118,070、总 calls 58；斜俯/俯视树面 2,000、calls 38</td></tr>
+<tr><td>10,000</td><td>约 0.1–0.2 s</td><td>327.2 m / 0.336 km²</td><td>与 count 无关（恒 18 模型）</td><td>约 0.25 s</td><td>2.155 亿面 / 1,874 calls</td><td>地面 near 71 棵、树面 941,954、calls 60；斜俯/俯视树面 20,000、calls 38</td></tr>
+<tr><td>35,703</td><td>约 0.3–1.1 s</td><td>618.3 m / 1.201 km²</td><td>空载约 6–8 s 量级</td><td>约 0.9 s</td><td>7.61 亿面 / 6,362 calls</td><td>未实跑渲染；按线性外推远树面约 71,406、calls 仍 38 量级、地面 near 仍封顶 80 棵（外推，非实测）</td></tr>
+</table>
+<p class="sub">Node 三档全跑通无超时/OOM（35,703 整进程 wall 45.7 s 含两遍模型、峰值 RSS 499 MB）；计时受并行负载污染，绝对毫秒按上限读，计数/字节精确。内存：几何 29.14 MiB + meshlet 4.95 MiB + 贴图 27.0 MiB（原始）/34.5 MiB（含 mip 估算）+ impostor 图集 56.25 MiB（18×2 张 640² RGBA8、无 mip）+ 实例缓冲 92 B/棵（35,703 棵仅 3.13 MiB）。GPU 侧总量约 125 MiB 量级（推导，未含阴影/帧缓冲）。</p>
+
+<h3>混合冬季三机位 vs 现行 hemu 森林（同 1,000 棵同位置）</h3>
+<figure><img class="shot" src="img/forest-mixed-aerial.jpg" alt="混合冬季 350m 斜俯">
+<figcaption>森林混合冬季 350m 斜俯（中心裁切）：nearTrees=0，全 impostor，树面 2,000、总 calls 38。组团色块分区明显，整体灰蓝粉白。</figcaption></figure>
+<figure><img class="shot" src="img/forest-mixed10000-aerial.jpg" alt="10,000 棵混合冬季斜俯">
+<figcaption>10,000 棵同机位斜俯：树面 20,000、calls 不变；impostor 斑驳粉白组团与落叶松棕色条纹，色块感强。</figcaption></figure>
+<figure><img class="shot" src="img/forest-mixed-top.jpg" alt="混合冬季 500m 俯视">
+<figcaption>500m 正上方俯视（Jetson ONE 视角，中心裁切）：1,000 棵半径仅 103.5 m，整片占画面中央；真实 35,703 棵半径约 618 m 将溢出画面，impostor-only 结论可外推、画面填充不可直接外推。</figcaption></figure>
+<figure><img class="shot" src="img/forest-hemu-ground.jpg" alt="现行 hemu 森林地面机位">
+<figcaption>现行 hemu（Cenji 烘焙 lod0/远锥复刻，同位置，Cenji 原生高）：地面 colour 树面 1,247,770（1,000 棵全 lod0、无剔除的上限口径）、calls 20。剪影干净、物种可读；shadow 面数约为森林版 600 倍（lod0 全投影 vs impostor quad 投影）是森林模式在 shadow pass 的真实优势。</figcaption></figure>
+<figure><img class="shot" src="img/forest-hemu-aerial.jpg" alt="现行 hemu 森林斜俯">
+<figcaption>hemu 350m 斜俯：905 棵 lod0 + 95 棵远锥、1,131,696 面；远缘灰锥与 lod0 群接缝可见。森林版同机位全 impostor 2,000 面、无接缝但整片洗白斑驳。</figcaption></figure>
+<figure><img class="shot" src="img/forest-hemu-top.jpg" alt="现行 hemu 森林俯视">
+<figcaption>hemu 500m 俯视：全远锥 12,000 面，深绿规整点阵，Jetson 视角下反而整齐；森林 impostor 色块发白发粉、组团边界明显。</figcaption></figure>
+
+<h3>LOD 切换 pop 检查</h3>
+<figure><img class="shot" src="img/forest-pop-sheet.jpg" alt="pop 序列帧拼图">
+<figcaption>相机 130m→40m 接近一棵红松（snow）12 帧：78m 处 impostor 切真模型，切换帧目标区 Δ亮度 +0.1、Δ暗占比 −0.0025，小于接近趋势步，未测到阶跃；各树按包围球半径错开切换（约 70–80 m 带），是渐进替换。局限：背景林污染量化、静态帧测不了时域闪烁、只测 snow 常绿一棵。</figcaption></figure>
+
+<h3>toon 化对照（简化版）</h3>
+<figure><img class="shot" src="img/forest-toon-aerial.jpg" alt="toon 森林斜俯">
+<figcaption>toon 版斜俯（常绿 natural+normal.y 雪带 shader、impostor 阶梯光，中心裁切）：深绿冠+雪斑+裸枝组团，是三版里最像冬季游戏森林的一张——好看保留了大半。</figcaption></figure>
+<figure><img class="shot" src="img/forest-toon-ground.jpg" alt="toon 森林地面机位">
+<figcaption>toon 版地面：雪成白斑点（非 Europa 枝层横带，与单棵判定一致）、白桦干被调色板染棕丢了物种识别、近树不接收阴影（简化实现）。面数/calls 与 PBR 版相同，贵仍在近树几何。</figcaption></figure>
+
+<h3>好看来自什么（逐项对照）</h3>
+<figure><img class="shot" src="img/forest-grouping02.jpg" alt="grouping 0.2 对照">
+<figcaption>grouping 0.2（默认 0.8）：物种混杂、密度更匀，但机位钻进冷杉冠、前景大叶卡。0.8 的组团感更像真实林分，代价是落点物种不可控、斜俯色块分区。</figcaption></figure>
+<figure><img class="shot" src="img/forest-variation0.jpg" alt="variation 0 对照">
+<figcaption>variation=0（默认 0.7）：树高/冠宽/tint 全齐一，人工林感明显。个体变化是好看的硬成分；默认 tint 暖冷差也是斜俯粉/蓝组团色差来源之一。</figcaption></figure>
+<figure><img class="shot" src="img/forest-noshadow.jpg" alt="关阴影对照">
+<figcaption>关阴影：地面全平、树根无接触感。impostor 投影的斑驳树影是地面可信度主要来源，成本仅 +18 calls/+2,000 面（1,000 棵口径）。</figcaption></figure>
+<p>与 Europa/TreeLab 干净枝层风并排：森林版是写实叶卡+洗白色调，细节密度高但色调发灰发粉；toon 化后深绿+雪斑接近游戏森林，但雪仍是斑点、叶卡轮廓仍是蕨叶卡，离 Europa 的干净枝层横带仍有距离。TreeLab 定版不在本机，此判定基于上一轮 v2 前身与单棵证据。</p>
+
+<h3>布局可控性判定（能不能听 hemu 的话）</h3>
+<table>
+<tr><th>项</th><th>判定</th><th>证据</th></tr>
+<tr><td>种子确定性</td><td class="good">完全确定</td><td>同 seed 两次 plan 逐实例全等；seed 家族内（734→735）只变 yaw/缩放/色调，位置/物种/模型种子不动；跨家族（734→834）全变</td></tr>
+<tr><td>贴自有地形</td><td class="good">直接覆写 y</td><td>instances.y 换自有坡面（±40 m）全量校验最大误差 1.9e-6 m；x/z 同理，坐标须保持在 ±radius 量级否则分格钳边</td></tr>
+<tr><td>外部掩膜过滤</td><td class="good">过滤后组装正常</td><td>模拟 WorldCover mask 剔 38.0%、+30 m 雪道走廊共剔 50.3%（1,000→497），calls 272→128；物种占比被组团扰动，site.radius/config.count 不随过滤更新须自己留意</td></tr>
+<tr><td>物种比例/海拔分带</td><td>API 无权重，后处理精确达成</td><td>weights 等未知选项被静默忽略（实证）；后处理按 y 分带达成冷杉40/云杉25/落叶松20/红松5/桦6/杨4 精确占比，1.02 ms；硬分带需带内掺杂才像混交林（未实测掺杂版）</td></tr>
+<tr><td>密度</td><td>spacing 线性缩放半径</td><td>spacing 0.6/1/2 → 826/297/74 棵/ha；35,703 棵 spacing=1 需 1.20 km²，林地 0.6 km² 时 spacing 约 0.71 在合法区间内</td></tr>
+<tr><td>meshlet 导出</td><td>原料直出</td><td>getForestBuffers 0.68 ms 零拷贝拿全几何/贴图/变换/meshlet（1,000 棵合计 61.17 MiB）；面数仍 11k–31k/棵，进管线仍须加工，meshlet 分组对我方 strips 无复用点</td></tr>
+</table>
+
+<h3>35,703 棵量级成本对照</h3>
+<table>
+<tr><th></th><th>ProcThreeTree 森林（impostor 路）</th><th>现行 hemu（Cenji 两档+远锥/64 帧 impostor）</th></tr>
+<tr><td>地面机位树面</td><td>near 封顶 80 棵约 112 万面（1,000 棵实测，35,703 同量级外推）</td><td>近景 200 棵 lod0 约 27 万面；远处 lod1 约 290 面/棵、450m 外锥 12 面/棵</td></tr>
+<tr><td>高空/俯视树面</td><td>远 quad 2 面/棵，35,703 棵约 71,406 面（外推）</td><td>全锥 428,436 面；64 帧 strips impostor 16 面/棵约 571,248 面</td></tr>
+<tr><td>draw calls</td><td>总约 38–58（18 far + near + shadow 18）</td><td>复刻口径地面 20、斜俯 38（无 lod1 档、无剔除上限口径）</td></tr>
+<tr><td>shadow pass</td><td>impostor quad 投影，18 calls、2 面/棵</td><td>lod0 全投影，面数约为森林版 600 倍（1,000 棵复刻口径）</td></tr>
+<tr><td>常驻内存</td><td>几何 29.14 + meshlet 4.95 + 贴图 34.5（含 mip 估算）+ 图集 56.25 + 实例 3.13 ≈ 128 MiB 量级</td><td>烘焙模型 GLB 280,640 B（9 变体 lod0/lod1，顶点色零贴图）；64 帧图集含 mip 10.67 MiB</td></tr>
+<tr><td>冷启动</td><td>混合冬季模型+图集约 14 s（估算，natural 实测 22.8 s）</td><td>预烘焙资产直接加载（本轮未测）</td></tr>
+<tr><td>overdraw</td><td>整 quad 覆盖 18.2%、俯视 11.4%（上一轮实烘）</td><td>strips 裁切，quad/strips 面积比 3.99×（上一轮估算）</td></tr>
+</table>
+<p class="sub">未测：真 GPU 帧率/填充成本/时域闪烁（SwiftShader 静态图证明不了）；35,703 棵渲染实跑；横移 pop 与裸枝切换；hemu lod1 中间档复刻；detail 非默认档。等用户看完再定后续，不自行接入游戏。</p>
+<!-- FOREST-SECTION-END -->
 
 <h2>全部形态导出表</h2>
 <table><tr><th>预设</th><th>形态</th><th>全量面</th><th>Game</th><th>Mobile</th><th>高 m</th><th>叶 ny 均值</th><th>ny&gt;0.5</th></tr>
