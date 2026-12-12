@@ -35,6 +35,31 @@ small{color:var(--mut)}
 <li><b>森林低档位补测</b>（2026-12-12 追加）：上一轮用的 detail=0.12 就是 game 档首级，mobile 档没用；降到 detail=0.028（mobile 首级）地面近景树面 111.8 万→28.0 万（−75%），与现行 hemu 近景同量级，但贴图+图集 83.25 MiB 与冷启动不随 detail 降。详见 <a href="#forest-detail" style="color:#8fe3b0">低档位一节</a>。</li>
 </ul></div>
 
+<h2 id="new-trees">新树种进分区原型：六物种近景（2026-12-12 修正追加）</h2>
+<p><b>先认错：上一版分区原型截图只有新排布、没有新树</b>——树模型仍是现行 Cenji 老模型（冷杉借云杉、山杨借白桦），机位又远，用户看不出新东西是对的。本节把六物种新树真正种进分区排布：mobile 档（detail 0.028）toon 版，常绿用 Natural + 法线雪带、落叶用 winter 裸枝 + 枝面雪，180m 内新模型、以外远锥（与现行 LOD 距离同口径）。每图三联：①老排布+老树 ②新排布+老树（上一版）③新排布+新树（本版），排布变化和树的变化分开看。</p>
+<figure><img class="shot" src="img/newtree-lineup-v2.jpg" alt="新树六物种近景排排站">
+<figcaption>六物种近景：云杉/红松/冷杉常绿带雪，落叶松/白桦/山杨冬季裸枝——物种一眼可辨。mobile 档单棵面数：云杉 7,408 / 落叶松 3,300 / 红松 12,136 / 白桦 1,392 / 冷杉 8,736 / 山杨 1,614。</figcaption></figure>
+<figure><img class="shot" src="img/newtree-groveClose-v2.jpg" alt="内部真林团块近景三联对比">
+<figcaption>内部真林团块近景（滑行视角）：③新树版落叶松裸枝骨架成团、常绿雪冠点缀，像冬季泰加林；②老树版同排布但枝层稀疏露干。整帧面数（含阴影+法线遍）①83,922 ②603,356 ③3,134,708——新树在密团块很贵（见下表）。</figcaption></figure>
+<figure><img class="shot" src="img/newtree-forestEdge-v2.jpg" alt="林缘中景三联对比">
+<figcaption>林缘中景（真林团块西缘朝林内）：③新树林缘层次与裸枝/常绿混交可辨。</figcaption></figure>
+<figure><img class="shot" src="img/newtree-open-v2.jpg" alt="雪道边开阔孤树三联对比">
+<figcaption>雪道边开阔孤树：②③只剩真实孤立单棵（落叶松裸枝），①现行沿道薄撒假树。</figcaption></figure>
+<figure><img class="shot" src="img/newtree-hallEast-v2.jpg" alt="东区大厅三联对比">
+<figcaption>东区大厅：②③清空区无假树，远处真树团保留；③近处孤树为新落叶松。</figcaption></figure>
+<figure><img class="shot" src="img/newtree-hallWest-v2.jpg" alt="西区大厅三联对比">
+<figcaption>西区大厅：天然无林谷地，②③与卫星现状一致。</figcaption></figure>
+<h3>新树成本（整帧含阴影+法线遍，实验室实测，SwiftShader 只计数不出帧率）</h3>
+<table>
+<tr><th>机位</th><th>①老排布+老树</th><th>②新排布+老树</th><th>③新排布+新树</th><th>判定</th></tr>
+<tr><td>内部真林团块近景</td><td>83,922 面 / 30 calls</td><td>603,356 / 28</td><td><b>3,134,708 / 93</b></td><td>密团块新树约 5.2× 老树——mobile 档单棵仍 3,300–12,136 面，180m 内 256 棵全模型。进内部区须再降一档 LOD（烘焙/抽稀）或缩小模型半径，不能直渲</td></tr>
+<tr><td>林缘中景</td><td>67,666 / 33</td><td>535,036 / 21</td><td><b>2,557,282 / 91</b></td><td>同上，密林机位贵</td></tr>
+<tr><td>雪道边开阔孤树</td><td>255,488 / 61</td><td>165,000 / 47</td><td>117,036 / 43</td><td>开阔处新树反而最便宜（树少）</td></tr>
+<tr><td>东区大厅</td><td>103,386 / 30</td><td>75,232 / 22</td><td>57,258 / 13</td><td>新树版最便宜</td></tr>
+<tr><td>西区大厅</td><td>110,846 / 27</td><td>45,560 / 20</td><td>30,654 / 11</td><td>新树版最便宜</td></tr>
+</table>
+<p class="sub">口径：新树 180m 内 mobile 模型、以外远锥；老树现行 lod0/lod1/远锥。结论不变且更具体：新树观感与物种可辨度成立（裸枝三棵尤其），但常绿 mobile 档在密团块直渲成本不成立，进内部区要走烘焙降面或更小模型半径+impostor 中段；开阔/大厅等树少处新树成本无压力。真 GPU 帧率未测。</p>
+
 <h2>六树种主形态实测（常绿 snow / 落叶 winter，Mobile 与 Game）</h2>
 <p class="sub">官方计数与本机实测逐一吻合（Natural/snow 全量、Game、Mobile 三档全部对上 library-stats.json）。每树 2 材质（bark/leaf）、6 张 512² 贴图。生成耗时为本机 Node createTree 全量（含贴图生成）。</p>
 <table><tr><th>本地种</th><th>预设</th><th>原生高/冠宽</th><th>全量面</th><th>Game 面</th><th>Mobile 面</th><th>Mobile GLB</th><th>生成</th></tr>
@@ -388,7 +413,7 @@ small{color:var(--mut)}
 <tr><td>建造清空层</td><td>464.9ha（含雪道走廊）</td><td>7.3ha被清</td><td>—</td><td>0</td><td>东厅150m/西厅250m/温泉60m/雪道25m/缆车12m</td></tr>
 </table>
 <p class="sub">全景参照：本轮全景站文本抓取超时、未取到一手图（缺口明说）；标尺来自本地卫星裁图实证+掩膜+2026-12-10点位清单。贴身树默认无、只在沟谷/阴坡横切处成团（团径20–60m、团间空50–200m、团内株距8–12m），孤树间距&gt;50–100m，禁沿道等距绿化带。东厅建成带约350×120–180m、最近真树团在西北130–250m，故清空圆150m；西厅建成面约250×150m、最近树团450m外，清空圆250m不误删。补取全景优先序：望云台2150（3503576）→东厅出口/西厅入口→飞云台航拍。</p>
-<h3>同机位并排（左现行 / 右分区原型，实验室简化地形+真树模型）</h3>
+<h3>同机位并排（左现行 / 右分区原型）——注意：此组为老模型、只看排布，新树见页首「新树种进分区原型」一节</h3>
 <figure><img class="shot" src="img/zone-grove.png" alt="内部区真林团块同机位对比">
 <figcaption>内部区真林团块（东部雪道旁沟谷林带）：右为组团排布——同种成团、疏密过渡、像长出来的；左为现行均匀撒点。此机位整帧面数右反而更高（248,522 vs 105,716），因为真林团块被种密了——贵在该贵的地方。</figcaption></figure>
 <figure><img class="shot" src="img/zone-open.png" alt="开阔雪道同机位对比">
